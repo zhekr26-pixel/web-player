@@ -52,10 +52,24 @@
     else say('이 기기에 저장한 게임 파일(.zip)을 선택하세요. 처음 한 번만 하면 됩니다.');
   }
 
+  // True if the zip's directory lists main.py at its root, which the engine starts from.
+  async function isGamePack(file) {
+    if (file.size < 22) return false;
+    const end = new DataView(await file.slice(-22).arrayBuffer());
+    if (end.getUint32(0, true) !== 0x06054b50) return false;
+    const size = end.getUint32(12, true), offset = end.getUint32(16, true);
+    const dir = new DataView(await file.slice(offset, offset + size).arrayBuffer());
+    for (let p = 0; p + 46 <= dir.byteLength && dir.getUint32(p, true) === 0x02014b50;) {
+      const n = dir.getUint16(p + 28, true);
+      if (n === 7 && new TextDecoder().decode(new Uint8Array(dir.buffer, p + 46, n)) === 'main.py') return true;
+      p += 46 + n + dir.getUint16(p + 30, true) + dir.getUint16(p + 32, true);
+    }
+    return false;
+  }
+
   async function onFile(file) {
-    const magic = new Uint8Array(await file.slice(0, 4).arrayBuffer());
-    if (magic[0] !== 0x50 || magic[1] !== 0x4b) {
-      render('게임 파일이 아닙니다. .zip 파일을 압축을 풀지 말고 그대로 선택하세요.', true);
+    if (!await isGamePack(file)) {
+      render('"' + file.name + '"은(는) iPad용 게임 파일이 아닙니다. 이름이 "-ipad.zip"으로 끝나는 파일을 압축을 풀지 말고 선택하세요.', true);
       return;
     }
 
