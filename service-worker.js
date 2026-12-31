@@ -1,6 +1,6 @@
 /* Keeps the player and engine available offline. Bump VERSION when any file here changes. */
-const VERSION = 'player-8.5.2-3';
-const FILES = ['./', 'index.html', 'player.js', 'renpy-pre.js', 'renpy.js', 'renpy.wasm', 'renpy.data',
+const VERSION = 'player-8.5.2-5';
+const FILES = ['./', 'index.html', 'player.js', 'fill.rpy', 'renpy-pre.js', 'renpy.js', 'renpy.wasm', 'renpy.data',
   'manifest.json', 'icon.png', 'pwa_catalog.json'];
 
 self.addEventListener('install', (e) => {

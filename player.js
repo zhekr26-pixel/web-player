@@ -134,12 +134,49 @@
     }
   };
 
+  /* ---- Screen fill ---- */
+
+  const canvas = $('canvas');
+  const MAX_FILL = 480 / 358;   // Keeps the middle 358 of 480 columns visible.
+  let filling = false, resizeTimer = null;
+
+  function applyFill() {
+    const k = filling ? Math.min(canvas.clientHeight / (canvas.clientWidth * 9 / 16), MAX_FILL) : 1;
+    canvas.style.transform = k > 1 ? 'scale(' + k + ')' : '';
+  }
+
+  // Called by fill.rpy: true in the story, false in menus.
+  window.playerFill = function (on) {
+    if (on === filling) return;
+    filling = on;
+    applyFill();
+  };
+
+  // The engine measures the canvas when the window resizes, so it must not be scaled then.
+  window.addEventListener('resize', () => {
+    canvas.style.transform = '';
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(applyFill, 400);
+  }, true);
+
+  // Runs before the engine unpacks the game into the same folder.
+  function addPatch(text) {
+    window.Module = window.Module || {};
+    (Module.preRun = Module.preRun || []).push(() => {
+      FS.mkdirTree('/game');
+      FS.writeFile('/game/zzz_player_fill.rpy', text);
+    });
+  }
+
   startBtn.addEventListener('click', async () => {
     startBtn.disabled = true;
     $('launcher').hidden = true;
     $('ContextContainer').style.display = 'block';
     window.gameZipURL = URL.createObjectURL(pack.blob);
     try {
+      const patch = await fetch('fill.rpy');
+      if (!patch.ok) throw new Error('fill.rpy ' + patch.status);
+      addPatch(await patch.text());
       await addScript('renpy-pre.js');
       await addScript('renpy.js');
     } catch (e) {
