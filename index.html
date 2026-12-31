@@ -46,10 +46,17 @@
     #inputText { width: 95%; font-size: 175%; padding: 5px; background: inherit; color: #eee; }
 
     #ContextContainer { position: absolute; left: env(safe-area-inset-left); top: env(safe-area-inset-top); display: none; }
-    #ContextContainer.shown { background: rgba(0,0,0,.5); }
+    /* While the menu is open, a tap anywhere else closes it instead of reaching the game. */
+    #ContextContainer.shown::before { content: ""; position: fixed; inset: 0; background: rgba(0,0,0,.45); }
+    #ContextButton, #ContextMenu { position: relative; }
     #ContextButton { display: inline-block; min-width: 44px; line-height: 44px; text-align: center; color: #ddd; font-size: 28px; opacity: .5; cursor: pointer; }
-    #ContextMenu a { display: flex; align-items: center; justify-content: center; width: 250px; height: 48px; margin: 5px;
-      border: 1px solid #ccc; border-radius: 8px; background: #333; color: #eee; text-decoration: none; }
+    #ContextMenu button, #ContextMenu a { display: flex; align-items: center; justify-content: center; width: 250px; height: 48px; margin: 5px;
+      border: 1px solid #ccc; border-radius: 8px; background: #333; color: #eee; text-decoration: none; font: inherit; }
+    #ContextMenu button.on { background: #e4559a; border-color: #e4559a; color: #fff; }
+    #storyItems { padding-bottom: 8px; }
+    #ContextContainer:not(.story) #storyItems { display: none; }
+    #menuHint { width: 236px; margin: 5px; padding: 6px; color: #eee; font-size: 14px; line-height: 1.4; }
+    #menuHint:empty { display: none; }
   </style>
 </head>
 <body>
@@ -62,6 +69,13 @@
     <a id="ContextButton" role="button" aria-label="플레이어 메뉴">&#8801;</a>
     <div id="ContextMenu" style="display: none;">
       <input id="ID_SavegamesImport" type="file" onchange="onSavegamesImport(this)" style="display:none">
+      <div id="storyItems">
+        <button id="mBack">되감기</button>
+        <button id="mSkip">넘기기</button>
+        <button id="mAuto">자동진행</button>
+        <button id="mGame">저장 · 불러오기 · 설정</button>
+        <div id="menuHint"></div>
+      </div>
       <a href="javascript:document.getElementById('ID_SavegamesImport').click();">세이브 가져오기</a>
       <a href="javascript:onSavegamesExport();">세이브 내보내기</a>
       <a href="javascript:FSDownload('/log.txt', 'text/plain');">로그 저장</a>

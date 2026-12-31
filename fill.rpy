@@ -14,34 +14,18 @@ init python:
 
         config.interact_callbacks.append(player_update_fill)
 
-# In the empty strip right of the picture, inside what stays visible at 4:3 (x 60 to 420).
+        # Battles repeat their prompt until an action is picked, so skipping would never end.
+        def player_stop_skip_in_battle():
+            if config.skipping and getattr(store, "player_turn", False) and renpy.get_screen("combat_ui"):
+                config.skipping = None
+
+        config.interact_callbacks.append(player_stop_skip_in_battle)
+
+# The page's own menu button offers these actions instead. The screen is emptied rather than
+# removed, because saves made earlier bring it back by name.
 screen quick_menu():
     variant "touch"
-
-    zorder 100
-
-    if quick_menu:
-
-        vbox:
-            style_prefix "player_quick"
-
-            xpos 370
-            ypos 92
-
-            textbutton _("Назад") action Rollback()
-            textbutton _("Пропуск") action Skip() alternate Skip(fast=True, confirm=True)
-            textbutton _("Авто") action Preference("auto-forward", "toggle")
-            textbutton _("Меню") action ShowMenu()
-
-style player_quick_button is quick_button:
-    xysize (48, 24)
-    padding (0, 0)
-
-style player_quick_button_text is quick_button_text:
-    size 9
-    layout "nobreak"
-    xalign 0.5
-    yalign 0.5
+    null
 
 style skip_frame:
     variant "touch"

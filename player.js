@@ -134,6 +134,48 @@
     }
   };
 
+  /* ---- Silence in the background ---- */
+
+  // The engine turns its sound back on by itself, so resume() is refused while hidden.
+  const audioContexts = [];
+
+  for (const name of ['AudioContext', 'webkitAudioContext']) {
+    const Native = window[name];
+    if (!Native) continue;
+    window[name] = class extends Native {
+      constructor(...args) {
+        super(...args);
+        audioContexts.push(this);
+        if (document.hidden) this.suspend().catch(() => {});
+      }
+      resume() {
+        return document.hidden ? Promise.resolve() : super.resume();
+      }
+    };
+  }
+
+  function silence() {
+    for (const c of audioContexts) c.suspend().catch(() => {});
+    for (const v of document.querySelectorAll('video')) v.pause();
+  }
+
+  function unsilence() {
+    for (const c of audioContexts) if (c.state !== 'running') c.resume().catch(() => {});
+    // The engine removes a video once it is done with it. iPadOS may have paused this one first.
+    for (const v of document.querySelectorAll('video')) if (v.paused && !v.ended) v.play().catch(() => {});
+  }
+
+  document.addEventListener('visibilitychange', () => document.hidden ? silence() : unsilence());
+  window.addEventListener('pagehide', silence);
+  window.addEventListener('pageshow', () => { if (!document.hidden) unsilence(); });
+
+  // iPadOS may only allow sound again after a touch.
+  for (const type of ['touchend', 'click']) {
+    window.addEventListener(type, () => {
+      if (audioContexts.some((c) => c.state !== 'running')) unsilence();
+    }, true);
+  }
+
   /* ---- Screen fill ---- */
 
   const canvas = $('canvas');
@@ -149,6 +191,7 @@
   window.playerFill = function (on) {
     if (on === filling) return;
     filling = on;
+    $('ContextContainer').classList.toggle('story', on);
     applyFill();
   };
 
@@ -158,6 +201,59 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(applyFill, 400);
   }, true);
+
+  /* ---- Menu button ---- */
+
+  const menuBox = $('ContextContainer'), menu = $('ContextMenu'), hint = $('menuHint');
+
+  function closeMenu() {
+    menu.style.display = 'none';
+    menuBox.classList.remove('shown');
+  }
+
+  // Same as pressing the key the game has bound to this event.
+  const sendEvent = (name) => window.renpy_exec('renpy.queue_event("' + name + '")');
+
+  async function showAuto() {
+    $('mAuto').classList.toggle('on', !!await window.renpy_get('_preferences.afm_enable'));
+  }
+
+  menuBox.addEventListener('click', (e) => {
+    // renpy-pre.js opens and closes the menu, but leaves the backdrop up after a link is used.
+    if (e.target === menuBox || e.target.tagName === 'A' && e.target.id !== 'ContextButton') closeMenu();
+    if (e.target.id === 'ContextButton') {
+      hint.textContent = '';
+      showAuto().catch(console.error);
+    }
+  });
+
+  // Stays open, so several lines can be rewound in a row.
+  $('mBack').addEventListener('click', () => sendEvent('rollback'));
+
+  $('mSkip').addEventListener('click', async () => {
+    const place = () => window.renpy_get('str(renpy.get_filename_line())');
+    closeMenu();
+    const started = Date.now();
+    const before = await place();
+    await sendEvent('toggle_skip');
+    await new Promise((r) => setTimeout(r, 300));
+    // Skipping can be over already, having stopped at a choice or an unread line.
+    if (await window.renpy_get('config.skipping') || await place() !== before) return;
+    if (Date.now() - started > 1500) return;   // Too late to be about this tap.
+    menu.style.display = 'block';
+    menuBox.classList.add('shown');
+    hint.textContent = '지금은 넘길 대사가 없습니다. 읽지 않은 대사도 넘기려면 설정에서 "읽지 않은 지문"을 켜세요.';
+  });
+
+  $('mAuto').addEventListener('click', () => {
+    closeMenu();
+    sendEvent('toggle_afm');
+  });
+
+  $('mGame').addEventListener('click', () => {
+    closeMenu();
+    sendEvent('game_menu');
+  });
 
   // Runs before the engine unpacks the game into the same folder.
   function addPatch(text) {
