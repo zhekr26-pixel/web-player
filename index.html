@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>게임 플레이어</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="게임 플레이어">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; color: #eee; overflow: hidden; overscroll-behavior: none;
+      font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    #canvas, #overlayDiv { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    #canvas { background: #000; touch-action: none; outline: none; }
+    #overlayDiv { pointer-events: none; }
+    #presplash { display: none; }
+    .visible { visibility: visible; opacity: 1; }
+    .hidden { visibility: hidden; opacity: 0; transition: visibility 0s .25s, opacity .25s linear; }
+
+    #launcher { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: #14121a; }
+    #launcher[hidden] { display: none; }
+    #panel { width: min(420px, 86vw); text-align: center; }
+    #panel h1 { font-size: 26px; margin: 0 0 8px; }
+    #info { color: #b9b4c6; font-size: 16px; line-height: 1.5; margin: 0 0 24px; min-height: 48px; }
+    #info.error { color: #ff9c9c; }
+    #panel button { display: block; width: 100%; min-height: 52px; margin: 0 0 12px; border-radius: 12px; border: 1px solid #5a5470;
+      background: transparent; color: #eee; font: inherit; font-size: 17px; }
+    #panel button.main { background: #e4559a; border-color: #e4559a; color: #fff; font-weight: 600; }
+    #panel button:disabled { opacity: .5; }
+    #panel [hidden] { display: none; }
+
+    #statusDiv, #inputDiv { position: absolute; top: 0; left: 0; right: 0; margin: auto; width: 50%; min-width: 340px; padding: 10px;
+      background: rgba(0,0,0,.75); border-radius: 0 0 5px 5px; }
+    #statusTextDiv { overflow: auto; max-height: 40vh; color: #ccc; font-size: 14px; }
+    #statusProgress { display: none; width: 100%; }
+    #inputPrompt { font-size: 150%; margin: 1em 0; }
+    #inputText { width: 95%; font-size: 175%; padding: 5px; background: inherit; color: #eee; }
+
+    #ContextContainer { position: absolute; left: env(safe-area-inset-left); top: env(safe-area-inset-top); display: none; }
+    #ContextContainer.shown { background: rgba(0,0,0,.5); }
+    #ContextButton { display: inline-block; min-width: 44px; line-height: 44px; text-align: center; color: #ddd; font-size: 28px; opacity: .5; cursor: pointer; }
+    #ContextMenu a { display: flex; align-items: center; justify-content: center; width: 250px; height: 48px; margin: 5px;
+      border: 1px solid #ccc; border-radius: 8px; background: #333; color: #eee; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+  <div id="overlayDiv"></div>
+  <!-- renpy-pre.js expects this element. -->
+  <img id="presplash" alt="">
+
+  <div id="ContextContainer">
+    <a id="ContextButton" role="button" aria-label="플레이어 메뉴">&#8801;</a>
+    <div id="ContextMenu" style="display: none;">
+      <input id="ID_SavegamesImport" type="file" onchange="onSavegamesImport(this)" style="display:none">
+      <a href="javascript:document.getElementById('ID_SavegamesImport').click();">세이브 가져오기</a>
+      <a href="javascript:onSavegamesExport();">세이브 내보내기</a>
+      <a href="javascript:FSDownload('/log.txt', 'text/plain');">로그 저장</a>
+    </div>
+  </div>
+
+  <div id="statusDiv" class="hidden">
+    <div id="statusTextDiv"></div>
+    <progress id="statusProgress" value="0" max="100"></progress>
+  </div>
+
+  <div id="inputDiv" class="hidden">
+    <form id="inputForm">
+      <div id="inputPrompt"></div>
+      <input id="inputText" type="text">
+    </form>
+  </div>
+
+  <div id="launcher">
+    <div id="panel">
+      <h1>게임 플레이어</h1>
+      <p id="info">불러오는 중…</p>
+      <button id="start" class="main" hidden>시작</button>
+      <button id="pick" hidden>게임 파일 선택</button>
+      <button id="remove" hidden>저장된 게임 파일 지우기</button>
+      <input id="file" type="file" style="display:none">
+    </div>
+  </div>
+
+  <script src="player.js"></script>
+</body>
+</html>
